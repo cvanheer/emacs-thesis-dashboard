@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1300" height="235" viewBox="0 0 1300 235">
+<rect width="1300" height="235" rx="18" fill="#f8f5ef"/>
+<g transform="translate(70,24)">
+  <path d="M36 170 C25 120,22 68,38 12" fill="none" stroke="#76866e" stroke-width="4"/>
+  <path d="M31 137 C3 117,3 91,20 75" fill="none" stroke="#76866e" stroke-width="2.6"/>
+  <path d="M38 106 C64 89,65 58,49 42" fill="none" stroke="#76866e" stroke-width="2.6"/>
+  <g fill="#89718e" stroke="#745e79" stroke-width="1">
+    <ellipse cx="38" cy="22" rx="8" ry="14"/><ellipse cx="24" cy="47" rx="7" ry="12"/>
+    <ellipse cx="50" cy="50" rx="7" ry="12"/><ellipse cx="19" cy="77" rx="7" ry="12"/>
+    <ellipse cx="60" cy="80" rx="7" ry="12"/>
+  </g>
+  <g fill="#9aaa90">
+    <ellipse cx="18" cy="148" rx="15" ry="6" transform="rotate(-24 18 148)"/>
+    <ellipse cx="50" cy="138" rx="15" ry="6" transform="rotate(24 50 138)"/>
+  </g>
+</g>
+<g transform="translate(1230,24) scale(-1,1)">
+  <path d="M36 170 C25 120,22 68,38 12" fill="none" stroke="#76866e" stroke-width="4"/>
+  <path d="M31 137 C3 117,3 91,20 75" fill="none" stroke="#76866e" stroke-width="2.6"/>
+  <path d="M38 106 C64 89,65 58,49 42" fill="none" stroke="#76866e" stroke-width="2.6"/>
+  <g fill="#d8c59e" stroke="#b9a371" stroke-width="1">
+    <circle cx="38" cy="22" r="8"/><circle cx="24" cy="47" r="7"/>
+    <circle cx="50" cy="50" r="7"/><circle cx="19" cy="77" r="7"/>
+    <circle cx="60" cy="80" r="7"/>
+  </g>
+  <g fill="#9aaa90">
+    <ellipse cx="18" cy="148" rx="15" ry="6" transform="rotate(-24 18 148)"/>
+    <ellipse cx="50" cy="138" rx="15" ry="6" transform="rotate(24 50 138)"/>
+  </g>
+</g>
+<text x="650" y="84" text-anchor="middle"
+      font-family="Snell Roundhand, Apple Chancery, Georgia, serif"
+      font-size="58" fill="#755d7a">Christina's Thesis Dashboard</text>
+<line x1="405" y1="113" x2="895" y2="113" stroke="#bba16d" stroke-width="1.4"/>
+<text x="650" y="154" text-anchor="middle"
+      font-family="Baskerville, Georgia, serif"
+      font-size="18" letter-spacing="3" fill="#6f6a65">SUBMISSION · 13 OCTOBER 2026</text>
+<text x="650" y="189" text-anchor="middle"
+      font-family="Baskerville, Georgia, serif"
+      font-size="16" fill="#918985">90 days remaining</text>
+</svg>
