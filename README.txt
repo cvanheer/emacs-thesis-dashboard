@@ -1,26 +1,25 @@
-THESIS DASHBOARD — WORKSPACE GUIDE FIX
+# Emacs Thesis Dashboard
 
-Replace both files in:
+A Scandinavian-inspired thesis dashboard for Doom Emacs.
 
-~/.config/doom/packages/thesis-dashboard/
+Features
 
-Files:
-- thesis-dashboard.el
-- thesis-workspace-layout.el
+- Thesis dashboard
+- Daily journal integration
+- Literature hub
+- Architecture parking lot
+- Word counting
+- Progress tracking
+- Org Agenda integration
+- Focus mode
+- Botanical SVG theme
 
-Changes:
-- Workspace Shortcuts card
-- How to Use This Workspace card
-- Focus Rules card
-- Quick Links: Journal, Literature Hub, Architecture, Capture, Refresh
-- Friday Architecture Review card
-- Iosevka body typography
-- cleaner spacing
-- repaired card rendering
-- removed stale thesis-dashboard--card-style and card-starts references
-- workspace renderer updated so the new cards appear in the left pane
+## Installation
 
-The Architecture command opens:
-~/org/journals/phd_architecture.org
+Clone into your Doom configuration and load:
 
-It does not auto-create or populate that file.
+(require 'thesis-dashboard)
+
+Run
+
+M-x thesis-dashboard
