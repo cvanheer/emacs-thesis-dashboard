@@ -81,6 +81,19 @@
   "Maximum overdue items displayed."
   :type 'integer)
 
+(defcustom thesis-dashboard-life-categories
+  '("Life" "Home" "Personal" "Health" "Finance" "Errands")
+  "Org categories treated as life tasks on the dashboard."
+  :type '(repeat string))
+
+(defcustom thesis-dashboard-life-display-limit 7
+  "Maximum number of life tasks displayed."
+  :type 'integer)
+
+(defcustom thesis-dashboard-needs-attention-limit 8
+  "Maximum number of overdue non-life tasks displayed."
+  :type 'integer)
+
 (defcustom thesis-dashboard-use-native-agenda t
   "When non-nil, embed today's native Org Agenda."
   :type 'boolean)
@@ -364,7 +377,7 @@ Directories are searched recursively for .tex files."
           'thesis-dashboard-card-header-sage-face
           '(:foreground "#7f9a76" :background "#f6eee4")))
    ((string-match-p
-     "Architecture\\|Literature\\|Deliverable\\|How to Use\\|Focus Rules"
+     "Architecture\\|Literature\\|Deliverable\\|How to Use\\|Focus Rules\\|Life"
      title)
     (list 'thesis-dashboard-card-face
           'thesis-dashboard-card-header-face
@@ -1007,9 +1020,15 @@ Directories are searched recursively for .tex files."
                     (category (org-get-category))
                     (marker (copy-marker (line-beginning-position)))
                     (project (thesis-dashboard--nearest-project-title))
-                    (entry (list :title title :todo todo :stamp active
-                                 :date date :category category
-                                 :project project :marker marker)))
+                    (entry (list :title title
+                                 :todo todo
+                                 :stamp active
+                                 :scheduled scheduled
+                                 :deadline deadline
+                                 :date date
+                                 :category category
+                                 :project project
+                                 :marker marker)))
                (cond
                 ((and closed-date (string= closed-date today))
                  (push entry completed-items))
@@ -1133,6 +1152,71 @@ This does not create or populate the file automatically."
       (thesis-workspace-refresh)
     (thesis-dashboard)))
 
+
+(defun thesis-dashboard--life-category-p (category)
+  "Return non-nil when CATEGORY is configured as a life category."
+  (and category
+       (cl-some
+        (lambda (name)
+          (string-equal (downcase category) (downcase name)))
+        thesis-dashboard-life-categories)))
+
+(defun thesis-dashboard--life-item-p (item)
+  "Return non-nil when ITEM belongs to a life category."
+  (thesis-dashboard--life-category-p (plist-get item :category)))
+
+(defun thesis-dashboard--non-life-overdue-items (agenda)
+  "Return overdue agenda items excluding life categories."
+  (cl-remove-if #'thesis-dashboard--life-item-p
+                (plist-get agenda :overdue)))
+
+(defun thesis-dashboard--life-items (agenda)
+  "Return overdue, today, and upcoming life items from AGENDA."
+  (let ((overdue
+         (mapcar
+          (lambda (item)
+            (plist-put (copy-sequence item) :dashboard-status 'overdue))
+          (cl-remove-if-not
+           #'thesis-dashboard--life-item-p
+           (plist-get agenda :overdue))))
+        (today
+         (mapcar
+          (lambda (item)
+            (plist-put (copy-sequence item) :dashboard-status 'today))
+          (cl-remove-if-not
+           #'thesis-dashboard--life-item-p
+           (plist-get agenda :today))))
+        (upcoming
+         (mapcar
+          (lambda (item)
+            (plist-put (copy-sequence item) :dashboard-status 'upcoming))
+          (cl-remove-if-not
+           #'thesis-dashboard--life-item-p
+           (plist-get agenda :upcoming)))))
+    (append overdue today upcoming)))
+
+(defun thesis-dashboard--status-label (item)
+  "Return a compact status label for ITEM."
+  (pcase (plist-get item :dashboard-status)
+    ('overdue "OVERDUE")
+    ('today "TODAY")
+    ('upcoming (or (plist-get item :date) "UPCOMING"))
+    (_ "")))
+
+
+(defun thesis-dashboard--scheduled-today-items (agenda)
+  "Return entries explicitly SCHEDULED for today.
+Deadlines without a SCHEDULED timestamp are excluded."
+  (let ((today (thesis-dashboard--today)))
+    (cl-remove-if-not
+     (lambda (item)
+       (let ((scheduled (plist-get item :scheduled)))
+         (and scheduled
+              (string=
+               (or (thesis-dashboard--timestamp-date scheduled) "")
+               today))))
+     (plist-get agenda :today))))
+
 ;;; Rendering helpers
 
 (defun thesis-dashboard--insert-agenda-entry (item &optional include-date)
@@ -1238,54 +1322,107 @@ This does not create or populate the file automatically."
    'lavender 170)
   (insert "\n"))
 
-(defun thesis-dashboard--insert-agenda (agenda)
-  (thesis-dashboard--insert-section "📅" "Today")
-  (let ((snippet (and thesis-dashboard-use-native-agenda
-                      (thesis-dashboard--native-agenda-snippet))))
-    (if (or (null snippet) (string-empty-p (string-trim snippet)))
-        (insert (propertize "  Nothing scheduled today.\n"
-                            'face 'thesis-dashboard-muted-face))
-      (insert snippet)))
-  (insert "\n  ")
-  (insert-text-button
-   "Open full agenda"
-   'follow-link t
-   'face 'thesis-dashboard-journal-link-face
-   'action (lambda (_) (thesis-dashboard-open-full-agenda)))
-  (insert "    ")
-  (insert-text-button
-   "Open today's journal"
-   'follow-link t
-   'face 'thesis-dashboard-journal-link-face
-   'action (lambda (_) (thesis-dashboard-open-todays-journal)))
-  (insert "\n\n")
 
-  (thesis-dashboard--insert-section "🚨" "Overdue")
-  (let ((items (plist-get agenda :overdue)))
+(defun thesis-dashboard--insert-today-scheduled (agenda)
+  "Insert only tasks explicitly scheduled for today."
+  (thesis-dashboard--insert-section "📅" "Today")
+  (let ((items (thesis-dashboard--scheduled-today-items agenda)))
     (if items
-        (dolist (item
-                 (cl-subseq items 0
-                            (min thesis-dashboard-overdue-display-limit
-                                 (length items))))
+        (dolist (item items)
           (thesis-dashboard--insert-agenda-entry item))
-      (insert (propertize "  None\n" 'face 'thesis-dashboard-muted-face))))
-  (when (> (length (plist-get agenda :overdue))
-           thesis-dashboard-overdue-display-limit)
-    (insert (format "  +%d more in full agenda\n"
-                    (- (length (plist-get agenda :overdue))
-                       thesis-dashboard-overdue-display-limit))))
-  (insert "\n")
+      (insert
+       (propertize
+        "  Nothing explicitly scheduled today.\n"
+        'face 'thesis-dashboard-muted-face))))
+  (insert "\n"))
+
+(defun thesis-dashboard--insert-agenda (agenda)
+  "Insert scheduled-today and upcoming task sections."
+  (thesis-dashboard--insert-today-scheduled agenda)
 
   (thesis-dashboard--insert-section "🛰" "Upcoming")
   (let ((items (plist-get agenda :upcoming)))
     (if items
         (dolist (item
-                 (cl-subseq items 0
-                            (min thesis-dashboard-upcoming-display-limit
-                                 (length items))))
+                 (cl-subseq
+                  items
+                  0
+                  (min thesis-dashboard-upcoming-display-limit
+                       (length items))))
           (thesis-dashboard--insert-agenda-entry item t))
-      (insert (propertize "  None\n" 'face 'thesis-dashboard-muted-face))))
+      (insert
+       (propertize "  None\n"
+                   'face 'thesis-dashboard-muted-face))))
   (insert "\n"))
+
+(defun thesis-dashboard--insert-needs-attention (agenda)
+  "Insert overdue non-life tasks."
+  (thesis-dashboard--insert-section "🚨" "Needs Attention")
+  (let* ((items (thesis-dashboard--non-life-overdue-items agenda))
+         (shown
+          (cl-subseq items
+                     0
+                     (min thesis-dashboard-needs-attention-limit
+                          (length items)))))
+    (if shown
+        (dolist (item shown)
+          (insert "  ")
+          (insert
+           (propertize
+            (format "%-10s" (or (plist-get item :category) "Other"))
+            'face 'thesis-dashboard-warning-face))
+          (insert " ")
+          (thesis-dashboard--make-button
+           (plist-get item :title)
+           (plist-get item :marker))
+          (insert "\n"))
+      (insert
+       (propertize
+        "  Nothing overdue outside Life.\n"
+        'face 'thesis-dashboard-muted-face)))
+    (when (> (length items) thesis-dashboard-needs-attention-limit)
+      (insert
+       (propertize
+        (format "  +%d more in Org Agenda\n"
+                (- (length items)
+                   thesis-dashboard-needs-attention-limit))
+        'face 'thesis-dashboard-muted-face)))))
+
+(defun thesis-dashboard--insert-life (agenda)
+  "Insert overdue, today, and upcoming Life tasks."
+  (thesis-dashboard--insert-section "🏡" "Life")
+  (let* ((items (thesis-dashboard--life-items agenda))
+         (shown
+          (cl-subseq items
+                     0
+                     (min thesis-dashboard-life-display-limit
+                          (length items)))))
+    (if shown
+        (dolist (item shown)
+          (insert "  ")
+          (insert
+           (propertize
+            (format "%-12s" (thesis-dashboard--status-label item))
+            'face
+            (if (eq (plist-get item :dashboard-status) 'overdue)
+                'thesis-dashboard-warning-face
+              'thesis-dashboard-muted-face)))
+          (insert " ")
+          (thesis-dashboard--make-button
+           (plist-get item :title)
+           (plist-get item :marker))
+          (insert "\n"))
+      (insert
+       (propertize
+        "  No current Life tasks.\n"
+        'face 'thesis-dashboard-muted-face)))
+    (when (> (length items) thesis-dashboard-life-display-limit)
+      (insert
+       (propertize
+        (format "  +%d more in Org Agenda\n"
+                (- (length items)
+                   thesis-dashboard-life-display-limit))
+        'face 'thesis-dashboard-muted-face)))))
 
 (defun thesis-dashboard--insert-literature ()
   (thesis-dashboard--insert-section "📖" "Literature Queue")
@@ -1475,7 +1612,9 @@ This does not create or populate the file automatically."
         (thesis-dashboard--insert-architecture-review)
         (thesis-dashboard--insert-current-focus)
         (thesis-dashboard--insert-deliverables agenda)
-        (thesis-dashboard--insert-agenda agenda)
+        (thesis-dashboard--insert-today-scheduled agenda)
+        (thesis-dashboard--insert-needs-attention agenda)
+        (thesis-dashboard--insert-life agenda)
         (thesis-dashboard--insert-literature)
         (thesis-dashboard--insert-progress)
         (thesis-dashboard--insert-stats word-state)

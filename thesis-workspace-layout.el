@@ -6,7 +6,12 @@
 (require 'thesis-workspace-agenda)
 (require 'thesis-workspace-deft)
 
-(defcustom thesis-workspace-right-width 0.35
+(defcustom thesis-workspace-right-width
+  0.60
+  "Fraction of the frame allocated to the right-hand side."
+  :type 'float)
+
+(defcustom thesis-workspace-right-width 0.60
   "Fraction of frame width assigned to the right column."
   :type 'number)
 
@@ -89,28 +94,32 @@
         (insert "\n")
         (thesis-dashboard--insert-scandi-header)
         (insert "\n")
+        (thesis-dashboard--insert-command-bar)
         (thesis-dashboard--insert-workspace-shortcuts)
         (thesis-dashboard--insert-workspace-guide)
         (thesis-dashboard--insert-focus-rules)
-        (thesis-dashboard--insert-architecture-review)
         (thesis-dashboard--insert-current-focus)
-        (thesis-dashboard--insert-deliverables agenda)
-        (thesis-dashboard--insert-progress)
+        (thesis-dashboard--insert-architecture-review)
         (thesis-dashboard--insert-stats word-state)
+        (thesis-dashboard--insert-deliverables agenda)
+        (thesis-dashboard--insert-today-scheduled agenda)
+        (thesis-dashboard--insert-needs-attention agenda)
+        (thesis-dashboard--insert-life agenda)
+        (thesis-dashboard--insert-progress)
         (thesis-dashboard--insert-literature)
         (thesis-dashboard--insert-parking-lot)
         (thesis-workspace--insert-recent)
-        (thesis-dashboard--insert-command-bar)
         (thesis-dashboard--insert-footer)
         (thesis-dashboard--apply-cards)
         (goto-char (point-min))))
     buffer))
 
+
 (defun thesis-workspace--split-windows ()
   (delete-other-windows)
   (let* ((left (selected-window))
          (frame-width (window-total-width left))
-         (left-width (max 60
+         (left-width (max 50
                           (floor (* frame-width
                                     (- 1 thesis-workspace-right-width)))))
          (right (split-window left left-width 'right))
